@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高德 와이어프레임 · 상세 화면</title>
+<style>
+  :root {
+    --paper: #F6F7F8;
+    --surface: #FFFFFF;
+    --fill: #E6E9EC;
+    --line: #B4BBC2;
+    --ink: #1D2329;
+    --ink-soft: #5A6470;
+    --note: #2F6FDE;
+    --note-bg: #E8F0FD;
+    --tbd: #B7791F;
+    --tbd-bg: #FBF1DC;
+    --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14181C; --surface: #1C2227; --fill: #2A3138; --line: #4A545E;
+      --ink: #E8ECEF; --ink-soft: #99A3AD;
+      --note: #7AA7F5; --note-bg: #1C2A44; --tbd: #E3B65E; --tbd-bg: #3A2F17;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--font); }
+  .page { max-width: 1040px; margin: 0 auto; padding: 48px 24px 96px; display: grid; gap: 48px; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 20px; margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+  .lede { color: var(--ink-soft); max-width: 65ch; }
+  .ref { font: 12px var(--mono); letter-spacing: .04em; color: var(--ink-soft); }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-top: 20px; font-size: 13px; color: var(--ink-soft); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .keyline { width: 14px; height: 14px; display: inline-block; border: 1.5px solid var(--line); border-radius: 3px; }
+  .keyline.dash { border-style: dashed; }
+  .keyline.note { background: var(--note-bg); border-color: var(--note); }
+  .keyline.tbd { background: var(--tbd-bg); border-color: var(--tbd); }
+
+  .section { display: grid; gap: 24px; }
+  .section-head { display: grid; gap: 4px; }
+  .frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 32px; align-items: start; }
+  .fig { display: grid; gap: 10px; min-width: 0; }
+  .cap { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+  .cap b { font-size: 14px; }
+  .cap small { color: var(--ink-soft); font-size: 13px; }
+  .scroll { overflow-x: auto; }
+  .notes { display: grid; gap: 6px; }
+
+  .win { background: var(--surface); border: 1.5px solid var(--line); border-radius: 6px; min-width: 440px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 0 20px; border-bottom: 1.5px solid var(--line); }
+  .logo { font-size: 22px; font-weight: 700; letter-spacing: .08em; }
+  .iconbtn { width: 36px; height: 36px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+  .iconbtn svg { width: 18px; height: 18px; }
+
+  .detail { padding: 20px 24px 28px; display: grid; gap: 20px; }
+  .toprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .acts { display: flex; gap: 6px; }
+  .acts .iconbtn { width: 30px; height: 30px; border-radius: 5px; }
+  .acts .iconbtn svg { width: 15px; height: 15px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); width: max-content; }
+  .head { display: grid; gap: 10px; }
+  .title { margin: 0; font-size: 22px; line-height: 1.35; text-wrap: balance; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-soft); }
+  .meta .num { font-variant-numeric: tabular-nums; }
+  .chip { border: 1.2px solid var(--line); border-radius: 4px; padding: 0 7px; font-size: 12px; color: var(--ink); background: var(--surface); }
+  .chip.solid { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+  .player { aspect-ratio: 16 / 9; background: var(--fill); border: 1.5px solid var(--line); border-radius: 6px; display: grid; place-items: center; position: relative; }
+  .player .play { width: 56px; height: 56px; border: 2px solid var(--ink-soft); border-radius: 50%; display: grid; place-items: center; }
+  .player .play::after { content: ""; border-left: 16px solid var(--ink-soft); border-top: 10px solid transparent; border-bottom: 10px solid transparent; margin-left: 4px; }
+  .player .label { position: absolute; left: 10px; top: 8px; font: 11px var(--mono); color: var(--ink-soft); }
+  .player .bar { position: absolute; left: 14px; right: 14px; bottom: 12px; height: 6px; border-radius: 3px; background: var(--line); }
+  .player .bar i { position: absolute; left: 0; width: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--ink); }
+  .range { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 13px; color: var(--ink-soft); margin-top: -8px; }
+  .range b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 14px; }
+
+  .info { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px; border-top: 1.5px solid var(--line); padding-top: 16px; }
+  .info dt { color: var(--ink-soft); font-size: 13px; }
+  .info dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .src { color: var(--note); text-decoration: underline; text-underline-offset: 3px; }
+  .url { font: 12px var(--mono); color: var(--ink-soft); }
+
+  .body-title { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+  .body { display: grid; gap: 10px; font-size: 14px; border: 1.5px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+  .body p { max-width: 65ch; }
+  .ed-img { width: 70%; aspect-ratio: 16/9; background: var(--fill); border: 1.5px solid var(--line); border-radius: 4px; display: grid; place-items: center; font: 12px var(--mono); color: var(--ink-soft); }
+
+  .gallery { display: grid; gap: 8px; }
+  .gallery .big { aspect-ratio: 16/9; background: var(--fill); border: 1.5px solid var(--line); border-radius: 6px; display: grid; place-items: center; font: 12px var(--mono); color: var(--ink-soft); }
+  .gallery .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .gallery .th { width: 72px; aspect-ratio: 16/9; background: var(--fill); border: 1.5px solid var(--line); border-radius: 4px; display: grid; place-items: center; font: 11px var(--mono); color: var(--ink-soft); }
+  .gallery .th.on { border-color: var(--ink); border-width: 2px; color: var(--ink); }
+
+  .note, .tbd { font-size: 12.5px; line-height: 1.5; border-radius: 4px; padding: 6px 10px; max-width: 65ch; }
+  .note { background: var(--note-bg); color: var(--note); border-left: 3px solid var(--note); }
+  .tbd { background: var(--tbd-bg); color: var(--tbd); border-left: 3px solid var(--tbd); }
+  .tag-tbd { font: 700 11px var(--mono); background: var(--tbd-bg); color: var(--tbd); border: 1px solid var(--tbd); border-radius: 3px; padding: 0 5px; letter-spacing: .04em; }
+  :focus-visible { outline: 3px solid var(--note); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+</svg>
+<main class="page">
+  <header>
+    <p class="ref">docs/04-screen-spec.md · 2장</p>
+    <h1>高德 와이어프레임: 카드 상세 화면</h1>
+    <p class="lede">메인 화면에서 카드를 누르면 열리는 화면이에요. 카드 종류와 아카이빙 유형에 따라 3가지 모양을 그렸어요.</p>
+    <div class="legend">
+      <span><i class="keyline"></i>확정된 요소</span>
+      <span><i class="keyline note"></i>설계서 설명</span>
+      <span><i class="keyline tbd"></i>설계서에서 아직 미정(TBD) / 제안</span>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="d-h">
+    <div class="section-head">
+      <p class="ref">2-(1). 콘텐츠별 상세 화면</p>
+      <h2 id="d-h">상세 화면 3가지 모양</h2>
+    </div>
+
+    <div class="frames">
+      <!-- A. 구간 -->
+      <div class="fig">
+        <div class="cap"><b>A. 영상·웹사이트 · 구간</b><small>2-(1) 구간(기본)</small></div>
+        <div class="scroll"><div class="win">
+          <div class="topbar"><span class="logo">高德</span><span class="iconbtn" aria-hidden="true">≡</span></div>
+          <div class="detail">
+            <div class="toprow">
+              <span class="back">← 목록으로</span>
+              <div class="acts"><span class="iconbtn" title="수정"><svg><use href="#i-pencil"/></svg></span><span class="iconbtn" title="삭제"><svg><use href="#i-trash"/></svg></span></div>
+            </div>
+            <div class="head">
+              <h3 class="title">하체 스트레칭 10분 루틴</h3>
+              <div class="meta"><span class="chip">운동</span><span class="chip solid">구간</span><span class="num">2026-12-15 저장</span></div>
+            </div>
+            <div class="player" role="img" aria-label="16:9 영상 플레이어 자리">
+              <span class="label">16 : 9 플레이어</span>
+              <span class="play"></span>
+              <span class="bar"><i></i></span>
+            </div>
+            <div class="range"><span>재생 구간</span><b>01:20 – 03:45</b><span>(2분 25초)</span></div>
+            <dl class="info">
+              <dt>출처</dt>
+              <dd><span class="src">하체 스트레칭 10분 루틴</span> <span class="url">YouTube · youtu.be/xxxxxxxxxxx</span></dd>
+            </dl>
+            <div>
+              <p class="body-title">내용</p>
+              <div class="body">
+                <p>2분 지점부터 스트레칭 순서가 나옴. 허리 돌리기는 건너뛰어도 됨.</p>
+              </div>
+            </div>
+          </div>
+        </div></div>
+        <div class="notes">
+          <p class="note">영상은 카드 안에서 바로 볼 수 있는 16:9 플레이어예요. 추가할 때 입력한 구간만 재생해요.</p>
+          <p class="note">영상은 출처 링크 텍스트가 '영상의 제목'이에요. 누르면 원본 링크로 이동해요.</p>
+          <p class="tbd"><span class="tag-tbd">제안</span> 구간 시작·종료 시간을 플레이어 아래에 한 줄로 보여 줘요. 설계서에는 노출 위치가 따로 없어요.</p>
+        </div>
+      </div>
+
+      <!-- B. 전체 -->
+      <div class="fig">
+        <div class="cap"><b>B. 영상·웹사이트 · 전체</b><small>2-(2) 유튜브가 아닌 링크 (X 예시)</small></div>
+        <div class="scroll"><div class="win">
+          <div class="topbar"><span class="logo">高德</span><span class="iconbtn" aria-hidden="true">≡</span></div>
+          <div class="detail">
+            <div class="toprow">
+              <span class="back">← 목록으로</span>
+              <div class="acts"><span class="iconbtn" title="수정"><svg><use href="#i-pencil"/></svg></span><span class="iconbtn" title="삭제"><svg><use href="#i-trash"/></svg></span></div>
+            </div>
+            <div class="head">
+              <h3 class="title">오늘 배포한 디자인 시스템 체크리스트 공유합니다</h3>
+              <div class="meta"><span class="chip">디자인 참고</span><span class="chip solid">전체</span><span class="num">2026-12-10 저장</span></div>
+            </div>
+            <dl class="info">
+              <dt>출처</dt>
+              <dd><span class="src">X</span> <span class="url">x.com/user/status/123456789</span></dd>
+            </dl>
+            <div>
+              <p class="body-title">내용</p>
+              <div class="body">
+                <p>버튼 상태 정의 부분 참고하기.</p>
+                <div class="ed-img">이미지 1</div>
+                <p>위 캡처의 간격 규칙을 우리 프로젝트에도 적용해 보자.</p>
+              </div>
+            </div>
+          </div>
+        </div></div>
+        <div class="notes">
+          <p class="note">'전체' 유형은 플레이어와 구간 시간이 없어요. 출처 텍스트(X)를 누르면 원본 링크로 이동하는 것이 이 화면의 핵심 동작이에요. X 게시글은 출처 이름을 그대로 써요.</p>
+          <p class="note">구간 시작·종료 시간은 유형이 '전체'이면 보이지 않아요.</p>
+        </div>
+      </div>
+
+      <!-- C. 이미지 -->
+      <div class="fig">
+        <div class="cap"><b>C. 이미지 카드</b><small>설계서에서 TBD · 제안안</small></div>
+        <div class="scroll"><div class="win">
+          <div class="topbar"><span class="logo">高德</span><span class="iconbtn" aria-hidden="true">≡</span></div>
+          <div class="detail">
+            <div class="toprow">
+              <span class="back">← 목록으로</span>
+              <div class="acts"><span class="iconbtn" title="수정"><svg><use href="#i-pencil"/></svg></span><span class="iconbtn" title="삭제"><svg><use href="#i-trash"/></svg></span></div>
+            </div>
+            <div class="head">
+              <h3 class="title">이미지 · 2026-12-18</h3>
+              <div class="meta"><span class="chip">디자인 참고</span><span class="chip solid">이미지</span><span class="num">2026-12-18 저장</span></div>
+            </div>
+            <dl class="info" style="border-top:0;padding-top:0">
+              <dt>출처</dt>
+              <dd>성수동 전시 <span class="url">직접 입력</span></dd>
+            </dl>
+            <div class="gallery">
+              <div class="big">첨부 이미지 1 (크게 보기)</div>
+              <div class="thumbs">
+                <span class="th on">1</span><span class="th">2</span>
+              </div>
+            </div>
+            <div>
+              <p class="body-title">내용</p>
+              <div class="body">
+                <p>성수동 전시 후기. 조명 쓰는 방식이 인상적이었음.</p>
+                <div class="ed-img">이미지 1</div>
+                <p>두 번째 사진은 입구 쪽 설치 작품.</p>
+              </div>
+            </div>
+          </div>
+        </div></div>
+        <div class="notes">
+          <p class="tbd"><span class="tag-tbd">TBD</span> 설계서에 이미지 카드의 상세 화면 구성이 없어요. 위 모양은 제안이에요.</p>
+          <p class="tbd"><span class="tag-tbd">제안</span> '이미지 첨부'는 위쪽 갤러리로, 글과 이미지가 섞인 '내용'은 아래에 보여 줘요. </p>
+          <p class="note">첫 번째 첨부 이미지(1번)가 메인 화면 카드의 썸네일이에요.</p>
+          <p class="tbd"><span class="tag-tbd">제안</span> 출처는 이미지 카드를 만들 때 직접 적은 글이에요. 링크가 없으니 일반 글자로 보여 주고, 비워 뒀다면 '이미지'로 표시해요.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <p class="note">'← 목록으로' 줄의 오른쪽 끝에 수정(연필)과 삭제(휴지통) 아이콘이 있어요. 수정을 마치면 이 상세 화면으로 돌아와요.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

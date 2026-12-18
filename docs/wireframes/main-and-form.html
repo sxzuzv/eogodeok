@@ -269,7 +269,7 @@
           <p class="note">① 첨부 이미지가 있으면 그 이미지를 써요. ② 이미지가 없고 유형이 '구간'이면 구간 중 무작위 장면을 써요. ③ 이미지가 없고 유형이 '전체'이면 출처 아이콘과 텍스트만 보여요.</p>
           <p class="note">카드 제목이 길면 한 줄로 줄이고 끝에 '...'을 붙여요. 수정(연필), 삭제(휴지통) 아이콘은 카드 우측 상단에 있어요.</p>
           <p class="note">'+' 카드는 카드가 몇 개든 항상 맨 끝에 있어요.</p>
-          <p class="tbd"><span class="tag-tbd">TBD</span> 이미지를 여러 장 첨부했을 때 어느 이미지를 썸네일로 쓸지 정해지지 않았어요.</p>
+          <p class="note">이미지를 여러 장 첨부했다면 첫 번째 이미지가 썸네일이에요.</p>
         </div>
       </div>
     </div>
@@ -342,12 +342,13 @@
       mode: 'image',
       attach: 0,
       title: { kind: 'ph', text: '이미지 · 2026-12-18' },
-      source: { kind: 'chip', text: '이미지' },
+      source: { kind: 'opt', text: '' },
       content: [],
       canSave: false,
       notes: [
         ['note', '\'이미지\'를 고르면 콘텐츠 링크 자리가 \'이미지 첨부(필수)\'로 바뀌고, 아카이빙 유형과 구간 시작·종료 칸은 화면에 나오지 않아요.'],
-        ['note', '이미지를 1장 이상 첨부해야 [추가] 버튼이 눌려요. 제목을 비우면 \'이미지 · 저장 날짜\'로 저장해요.']
+        ['note', '이미지를 1장 이상 첨부해야 [추가] 버튼이 눌려요. 제목을 비우면 \'이미지 · 저장 날짜\'로 저장해요.'],
+        ['note', '콘텐츠 출처는 직접 적을 수 있어요(선택). 비우면 \'이미지\'로 저장해요.']
       ]
     },
     {
@@ -356,11 +357,11 @@
       mode: 'image',
       attach: 2,
       title: { kind: 'val', text: '' , placeholder: '이미지 · 2026-12-18' },
-      source: { kind: 'chip', text: '이미지' },
+      source: { kind: 'opt', text: '성수동 전시' },
       content: [['t', '성수동 전시 후기. 조명 쓰는 방식이 인상적이었음.'], ['i', 1], ['t', '두 번째 사진은 입구 쪽 설치 작품.']],
       canSave: true,
       notes: [
-        ['note', '\'이미지 첨부\'는 카드의 대표 이미지예요. \'내용\'은 글과 이미지를 자유롭게 섞어 적는 칸이에요.'],
+        ['note', '\'이미지 첨부\'는 카드의 대표 이미지예요. 첫 번째 이미지가 카드 썸네일이 돼요. \'내용\'은 글과 이미지를 자유롭게 섞어 적는 칸이에요.'],
         ['tbd', '<span class="tag-tbd">TBD</span> 이미지는 최대 10장까지 붙여넣을 수 있는데, 이 장수는 아직 확정이 아니에요.']
       ]
     }
@@ -393,9 +394,11 @@
     const isLink = f.mode === 'link';
     const off = f.type === 'off-all';
     const tv = f.timeVals || ['00:00:00', '00:00:00'];
-    const hasSource = f.source.kind === 'chip';
-    const sourceHtml = hasSource
+    const hasSource = f.source.kind !== 'ph';
+    const sourceHtml = f.source.kind === 'chip'
       ? '<div class="field"><span class="label">콘텐츠 출처</span><div class="input"><span class="chip">' + f.source.text + '</span><span class="hint">자동 설정</span></div></div>'
+      : f.source.kind === 'opt'
+      ? '<div class="field"><label>콘텐츠 출처<span class="req">선택</span></label><div class="input ' + (f.source.text ? 'filled' : '') + '">' + (f.source.text || '직접 적을 수 있어요 (비우면 \'이미지\')') + '</div></div>'
       : '';
     let attachImgs = '';
     for (let i = 0; i < (f.attach || 0); i++) attachImgs += '<span class="img">이미지 ' + (i + 1) + '</span>';
