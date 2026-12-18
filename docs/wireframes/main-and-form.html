@@ -154,6 +154,9 @@
   .picker .pb { display: flex; flex-wrap: wrap; gap: 8px; }
   .picker .sb { border: 1.5px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 12.5px; background: var(--surface); }
 
+  .softhint { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; border: 1.5px solid var(--ink); border-radius: 6px; padding: 8px 12px; font-size: 13px; background: var(--fill); }
+  .softhint .dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink); display: inline-grid; place-items: center; font: 700 11px var(--mono); flex: none; }
+  .softhint .link { margin-left: auto; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   .count { margin-left: auto; font: 12px var(--mono); }
   .paste { border: 2px dashed var(--line); border-radius: 6px; padding: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--ink-soft); font-size: 13px; min-height: 84px; }
   .paste .img { width: 72px; aspect-ratio: 16/9; background: var(--fill); border: 1.5px solid var(--line); border-radius: 4px; display: grid; place-items: center; font: 11px var(--mono); }
@@ -293,14 +296,14 @@
     <div class="section-head">
       <p class="ref">3-(1). 아카이빙 추가 · 애플리케이션 내에서 추가</p>
       <h2 id="form-h">아카이빙 추가 폼</h2>
-      <p class="lede">카드 종류(영상·웹사이트 / 이미지)와 입력에 따라 필요한 칸만 나타나요. 5가지 상태를 그렸어요. 메인 화면의 '+' 카드를 누르면 열려요.</p>
+      <p class="lede">카드 종류(영상·웹사이트 / 이미지)와 입력에 따라 필요한 칸만 나타나요. 6가지 상태를 그렸어요. 메인 화면의 '+' 카드를 누르면 열려요.</p>
     </div>
     <div class="frames two" id="forms"></div>
   </section>
 </main>
 
 <script>
-  // 폼 5가지 상태를 같은 틀에서 만든다. mode: 'link'(영상·웹사이트) | 'image'(이미지)
+  // 폼 6가지 상태를 같은 틀에서 만든다. mode: 'link'(영상·웹사이트) | 'image'(이미지)
   // content: 내용란에 들어간 덩어리. ['t', 글] 또는 ['i', 이미지번호]
   const forms = [
     {
@@ -334,6 +337,7 @@
         ['note', '가져오는 동안 제목 칸에 \'불러오는 중\'을 보여줘요. 가져온 제목은 직접 고칠 수 있어요.'],
         ['note', '유튜브 링크를 붙이고 유형이 \'구간\'이면 임베드 플레이어와 구간 선택 바가 나타나요. 핸들을 마우스로 끌어 구간을 고르면 시작·종료 숫자가 같이 바뀌고, 숫자를 직접 고치면 선택 바와 플레이어에 반영돼요.'],
         ['note', '[시작점 지정]·[끝점 지정]은 재생 중인 위치를 숫자 칸에 넣고, [구간 미리보기]는 고른 구간만 재생해 봐요.'],
+        ['note', '시작과 끝이 같거나 시작이 더 늦으면 저장할 수 없어요. 선택 바에서는 두 핸들이 서로를 넘지 못해요. 짧은 구간은 안내 없이 저장할 수 있어요.'],
         ['tbd', '<span class="tag-tbd">TBD</span> 삭제·비공개·임베드 금지 영상이라 길이를 가져오지 못할 때의 화면은 정해지지 않았어요.'],
         ['note', '제목 가져오기에 실패하거나 칸을 비우면 \'YouTube · 2026-12-18\'처럼 출처와 저장 날짜로 저장해요.']
       ]
@@ -381,6 +385,24 @@
         ['note', '\'이미지 첨부\'는 카드의 대표 이미지예요. 첫 번째 이미지가 카드 썸네일이 돼요. \'내용\'은 글과 이미지를 자유롭게 섞어 적는 칸이에요.'],
         ['tbd', '<span class="tag-tbd">TBD</span> 이미지는 최대 10장까지 붙여넣을 수 있는데, 이 장수는 아직 확정이 아니에요.']
       ]
+    },
+    {
+      name: 'F. 구간이 1분을 넘었을 때',
+      sub: '안내만 보이고 저장은 할 수 있어요',
+      mode: 'link',
+      link: { v: 'https://youtu.be/xxxxxxxxxxx' },
+      title: { kind: 'val', text: '하체 스트레칭 풀버전' },
+      type: 'on-range', time: true, timeVals: ['00:01:20', '00:02:40'],
+      picker: { l: 10.5, w: 10.5, label: '선택 구간 01:20' },
+      hint: { text: '구간이 길어요 (1분 20초).', ask: '전체로 저장할까요?', action: '전체로 바꾸기' },
+      source: { kind: 'chip', text: 'YouTube' },
+      content: [],
+      canSave: true,
+      notes: [
+        ['note', '구간이 1분을 넘으면 숫자 칸 아래에 안내가 나타나요. 저장을 막지 않아서 [추가] 버튼은 그대로 눌려요.'],
+        ['note', '[전체로 바꾸기]를 누르면 아카이빙 유형이 \'전체\'로 바뀌고, 플레이어와 구간 칸은 화면에서 사라져요.'],
+        ['tbd', '<span class="tag-tbd">TBD</span> 안내 문구와 표시 위치는 정해지지 않았어요. 위 그림은 한 가지 안이에요.']
+      ]
     }
   ];
 
@@ -407,6 +429,26 @@
       '</div></div>';
   }
 
+  function pickerHtml(f) {
+    if (!f.picker) return '';
+    const p = f.picker === true ? { l: 10.5, w: 19.1, label: '선택 구간 02:25' } : f.picker;
+    return '<div class="picker" aria-label="구간 선택">' +
+      '<div class="pl"><span class="tag">임베드 플레이어 16 : 9</span><span class="tri"></span></div>' +
+      '<div class="track"><i class="sel" style="left:' + p.l + '%;width:' + p.w + '%"></i>' +
+        '<b class="h" style="left:' + p.l + '%"></b><b class="h" style="left:' + (p.l + p.w) + '%"></b></div>' +
+      '<div class="tl"><span>00:00</span><span>' + p.label + '</span><span>12:40</span></div>' +
+      '<div class="pb"><span class="sb">시작점 지정</span><span class="sb">끝점 지정</span><span class="sb">구간 미리보기</span></div>' +
+    '</div>';
+  }
+
+  function hintHtml(f) {
+    if (!f.hint) return '';
+    return '<div class="softhint" role="status"><span class="dot">!</span>' +
+      '<span>' + f.hint.text + (f.hint.ask ? ' ' + f.hint.ask : '') + '</span>' +
+      (f.hint.action ? '<span class="link">' + f.hint.action + '</span>' : '') +
+    '</div>';
+  }
+
   function renderForm(f) {
     const isLink = f.mode === 'link';
     const off = f.type === 'off-all';
@@ -429,11 +471,11 @@
     const typePart = (isLink && !off)
       ? '<div class="field"><span class="label">아카이빙 유형</span>' +
           '<div class="seg"><span class="on">구간</span><span>전체</span></div></div>' +
-        (f.picker ? '<div class="picker" aria-label="구간 선택"><div class="pl"><span class="tag">임베드 플레이어 16 : 9</span><span class="tri"></span></div><div class="track"><i class="sel" style="left:10.5%;width:19.1%"></i><b class="h" style="left:10.5%"></b><b class="h" style="left:29.6%"></b></div><div class="tl"><span>00:00</span><span>선택 구간 02:25</span><span>12:40</span></div><div class="pb"><span class="sb">시작점 지정</span><span class="sb">끝점 지정</span><span class="sb">구간 미리보기</span></div></div>' : '') +
+        pickerHtml(f) +
         '<div class="row">' +
           '<div class="field"><label>구간 시작</label><div class="input filled">' + tv[0] + '</div></div>' +
           '<div class="field"><label>구간 종료</label><div class="input filled">' + tv[1] + '</div></div>' +
-        '</div>'
+        '</div>' + hintHtml(f)
       : '';
 
     return '<div class="fig">' +
