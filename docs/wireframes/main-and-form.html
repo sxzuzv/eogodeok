@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高德 와이어프레임 · 메인 화면 / 아카이빙 추가 폼</title>
+<style>
+  :root {
+    --paper: #F6F7F8;
+    --surface: #FFFFFF;
+    --fill: #E6E9EC;
+    --line: #B4BBC2;
+    --line-soft: #D5DADF;
+    --ink: #1D2329;
+    --ink-soft: #5A6470;
+    --note: #2F6FDE;
+    --note-bg: #E8F0FD;
+    --tbd: #B7791F;
+    --tbd-bg: #FBF1DC;
+    --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14181C;
+      --surface: #1C2227;
+      --fill: #2A3138;
+      --line: #4A545E;
+      --line-soft: #333B43;
+      --ink: #E8ECEF;
+      --ink-soft: #99A3AD;
+      --note: #7AA7F5;
+      --note-bg: #1C2A44;
+      --tbd: #E3B65E;
+      --tbd-bg: #3A2F17;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.55 var(--font);
+  }
+  .page { max-width: 1040px; margin: 0 auto; padding: 48px 24px 96px; display: grid; gap: 56px; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 20px; margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+  .lede { color: var(--ink-soft); max-width: 65ch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-top: 20px; font-size: 13px; color: var(--ink-soft); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+
+  .section { display: grid; gap: 24px; }
+  .section-head { display: grid; gap: 4px; }
+  .ref { font: 12px var(--mono); letter-spacing: .04em; color: var(--ink-soft); }
+
+  .frames { display: grid; gap: 32px; }
+  .frames.two { grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
+  .fig { display: grid; gap: 10px; min-width: 0; }
+  .cap { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+  .cap b { font-size: 14px; }
+  .cap small { color: var(--ink-soft); font-size: 13px; }
+  .scroll { overflow-x: auto; }
+
+  /* 창 프레임 */
+  .win { background: var(--surface); border: 1.5px solid var(--line); border-radius: 6px; min-width: 440px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 52px; padding: 0 20px; border-bottom: 1.5px solid var(--line);
+    position: relative;
+  }
+  .logo { font-size: 22px; font-weight: 700; letter-spacing: .08em; }
+  .iconbtn {
+    width: 36px; height: 36px; display: grid; place-items: center;
+    border: 1.5px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink);
+  }
+  .iconbtn svg { width: 18px; height: 18px; }
+  .dropdown {
+    position: absolute; right: 20px; top: 48px; z-index: 2;
+    min-width: 140px; background: var(--surface); border: 1.5px solid var(--ink);
+    border-radius: 6px; padding: 4px;
+  }
+  .dropdown div { padding: 8px 12px; font-size: 14px; border-radius: 4px; }
+  .dropdown div:first-child { background: var(--fill); }
+
+  .content { padding: 20px; display: grid; gap: 20px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab {
+    padding: 5px 14px; border: 1.5px solid var(--line); border-radius: 999px;
+    font-size: 14px; background: var(--surface);
+  }
+  .tab.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+  .card { border: 1.5px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); position: relative; display: grid; grid-template-rows: auto 1fr; }
+  .thumb {
+    aspect-ratio: 16 / 9; background: var(--fill); display: grid; place-items: center;
+    font: 12px var(--mono); color: var(--ink-soft); text-align: center; padding: 8px;
+    border-bottom: 1.5px solid var(--line);
+  }
+  .thumb.noimg { background: var(--surface); gap: 2px; align-content: center; }
+  .thumb.noimg strong { font: 600 15px var(--font); color: var(--ink); }
+  .card-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+  .card-actions .iconbtn { width: 28px; height: 28px; border-radius: 5px; }
+  .card-actions .iconbtn svg { width: 14px; height: 14px; }
+  .card-body { padding: 10px 12px 12px; display: grid; gap: 4px; align-content: start; }
+  .card-title { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--ink-soft); }
+  .meta .num { font-variant-numeric: tabular-nums; }
+  .chip { border: 1.2px solid var(--line); border-radius: 4px; padding: 0 6px; font-size: 12px; color: var(--ink); background: var(--surface); }
+  .add-card {
+    border: 2px dashed var(--line); border-radius: 6px; min-height: 160px; aspect-ratio: auto;
+    display: grid; place-items: center; color: var(--ink-soft);
+  }
+  .add-card svg { width: 32px; height: 32px; }
+
+  /* 폼 */
+  .form { padding: 24px 28px 28px; display: grid; gap: 18px; }
+  .form-head { display: flex; align-items: center; gap: 16px; }
+  .form-head h3 { margin: 0; font-size: 18px; }
+  .form-head .ref { margin-left: auto; }
+  .seg.mode span { padding: 6px 14px; font-size: 13px; }
+  .editor { border: 1.5px solid var(--line); border-radius: 6px; background: var(--surface); display: grid; gap: 10px; padding: 12px; min-height: 150px; align-content: start; }
+  .ed-text { margin: 0; font-size: 14px; }
+  .ed-ph { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  .ed-img { width: 60%; aspect-ratio: 16/9; background: var(--fill); border: 1.5px solid var(--line); border-radius: 4px; display: grid; place-items: center; font: 12px var(--mono); color: var(--ink-soft); }
+  .ed-foot { display: flex; justify-content: space-between; gap: 12px; border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 4px; font-size: 12px; color: var(--ink-soft); }
+  .field { display: grid; gap: 6px; }
+  .field > label, .label { font-size: 13px; font-weight: 600; }
+  .req { color: var(--note); font-weight: 400; font-size: 12px; margin-left: 6px; }
+  .input {
+    min-height: 38px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--surface);
+    padding: 7px 12px; font-size: 14px; display: flex; align-items: center; gap: 8px; color: var(--ink-soft);
+  }
+  .input.filled { color: var(--ink); }
+  .input.off { background: var(--fill); border-style: dashed; color: var(--ink-soft); opacity: .8; }
+  .input.area { min-height: 72px; align-items: flex-start; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .seg { display: inline-grid; grid-auto-flow: column; border: 1.5px solid var(--line); border-radius: 6px; overflow: hidden; width: max-content; }
+  .seg span { padding: 7px 20px; font-size: 14px; }
+  .seg span + span { border-left: 1.5px solid var(--line); }
+  .seg .on { background: var(--ink); color: var(--surface); }
+  .seg.off { opacity: .55; border-style: dashed; }
+  .seg.off .on { background: var(--line); color: var(--surface); }
+  .skeleton { height: 12px; width: 60%; border-radius: 3px; background: var(--fill); }
+  .count { margin-left: auto; font: 12px var(--mono); }
+  .paste { border: 2px dashed var(--line); border-radius: 6px; padding: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--ink-soft); font-size: 13px; min-height: 84px; }
+  .paste .img { width: 72px; aspect-ratio: 16/9; background: var(--fill); border: 1.5px solid var(--line); border-radius: 4px; display: grid; place-items: center; font: 11px var(--mono); }
+  .actions { display: flex; justify-content: center; gap: 12px; padding-top: 6px; }
+  .btn { min-width: 112px; text-align: center; padding: 9px 20px; border: 1.5px solid var(--ink); border-radius: 6px; font-size: 14px; font-weight: 600; }
+  .btn.primary { background: var(--ink); color: var(--surface); }
+  .btn.disabled { opacity: .35; }
+  .hint { font-size: 12px; color: var(--ink-soft); }
+
+  /* 주석 */
+  .note, .tbd {
+    font-size: 12.5px; line-height: 1.5; border-radius: 4px; padding: 6px 10px; max-width: 65ch;
+  }
+  .note { background: var(--note-bg); color: var(--note); border-left: 3px solid var(--note); }
+  .tbd { background: var(--tbd-bg); color: var(--tbd); border-left: 3px solid var(--tbd); }
+  .tag-tbd { font: 700 11px var(--mono); background: var(--tbd-bg); color: var(--tbd); border: 1px solid var(--tbd); border-radius: 3px; padding: 0 5px; letter-spacing: .04em; }
+  .notes { display: grid; gap: 6px; }
+
+  .keyline { width: 14px; height: 14px; display: inline-block; border: 1.5px solid var(--line); border-radius: 3px; }
+  .keyline.dash { border-style: dashed; }
+  .keyline.note { background: var(--note-bg); border-color: var(--note); }
+  .keyline.tbd { background: var(--tbd-bg); border-color: var(--tbd); }
+  :focus-visible { outline: 3px solid var(--note); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<main class="page">
+  <header>
+    <p class="ref">docs/04-screen-spec.md · 1장, 3장</p>
+    <h1>高德 와이어프레임: 메인 화면과 아카이빙 추가 폼</h1>
+    <p class="lede">구조와 배치만 확인하는 흑백 초안이에요. 색과 글꼴은 아직 정하지 않았어요. 프레임마다 붙은 번호는 화면 설계서의 장·절 번호입니다.</p>
+    <div class="legend">
+      <span><i class="keyline"></i>확정된 요소</span>
+      <span><i class="keyline dash"></i>붙여넣기 · 추가할 자리</span>
+      <span><i class="keyline note"></i>설계서 설명</span>
+      <span><i class="keyline tbd"></i>설계서에서 아직 미정(TBD)</span>
+    </div>
+  </header>
+
+  <!-- ===== 메인 화면 ===== -->
+  <section class="section" aria-labelledby="main-h">
+    <div class="section-head">
+      <p class="ref">1. 메인 화면</p>
+      <h2 id="main-h">메인 화면</h2>
+    </div>
+
+    <div class="frames">
+      <div class="fig">
+        <div class="cap"><b>A. 처음 열었을 때 (카드 없음)</b><small>1-(2) · 메뉴 드롭다운을 열어 둔 모습</small></div>
+        <div class="scroll"><div class="win">
+          <div class="topbar">
+            <span class="logo">高德</span>
+            <button class="iconbtn" type="button" aria-label="메뉴 열기"><svg><use href="#i-menu"/></svg></button>
+            <div class="dropdown" role="menu"><div role="menuitem">카테고리 관리</div></div>
+          </div>
+          <div class="content">
+            <div class="tabs"><span class="tab on">전체</span></div>
+            <div class="gallery">
+              <div class="add-card" aria-label="새 카드 추가"><svg><use href="#i-plus"/></svg></div>
+            </div>
+          </div>
+        </div></div>
+        <div class="notes">
+          <p class="note">카테고리가 없으면 '전체' 탭 하나만 보여요. 점선 카드의 '+'를 누르면 추가 폼이 열려요.</p>
+          <p class="note">로고는 아직 없어서 한자 高德으로 대신해요.</p>
+        </div>
+      </div>
+
+      <div class="fig">
+        <div class="cap"><b>B. 카드가 있을 때</b><small>1-(2) · 썸네일 3가지 경우를 한 화면에 모아 그렸어요</small></div>
+        <div class="scroll"><div class="win">
+          <div class="topbar">
+            <span class="logo">高德</span>
+            <button class="iconbtn" type="button" aria-label="메뉴 열기"><svg><use href="#i-menu"/></svg></button>
+          </div>
+          <div class="content">
+            <div class="tabs">
+              <span class="tab on">전체</span><span class="tab">요리</span><span class="tab">운동</span><span class="tab">디자인 참고</span>
+            </div>
+            <div class="gallery">
+              <article class="card">
+                <div class="thumb">① 첨부 이미지<br>썸네일</div>
+                <div class="card-actions">
+                  <span class="iconbtn" title="수정"><svg><use href="#i-pencil"/></svg></span>
+                  <span class="iconbtn" title="삭제"><svg><use href="#i-trash"/></svg></span>
+                </div>
+                <div class="card-body">
+                  <div class="card-title">집에서 만드는 크림 파스타, 면 삶는 시간 맞추는 법과 소스 농도 잡는 요령</div>
+                  <div class="meta"><span class="num">2026-12-18</span><span class="chip">요리</span><span>X</span></div>
+                </div>
+              </article>
+              <article class="card">
+                <div class="thumb">② 구간 중<br>무작위 장면</div>
+                <div class="card-actions">
+                  <span class="iconbtn" title="수정"><svg><use href="#i-pencil"/></svg></span>
+                  <span class="iconbtn" title="삭제"><svg><use href="#i-trash"/></svg></span>
+                </div>
+                <div class="card-body">
+                  <div class="card-title">하체 스트레칭 10분 루틴</div>
+                  <div class="meta"><span class="num">2026-12-15</span><span class="chip">운동</span><span>YouTube</span></div>
+                </div>
+              </article>
+              <article class="card">
+                <div class="thumb noimg"><strong>Instagram</strong><span>아이콘 + 출처 텍스트만</span></div>
+                <div class="card-actions">
+                  <span class="iconbtn" title="수정"><svg><use href="#i-pencil"/></svg></span>
+                  <span class="iconbtn" title="삭제"><svg><use href="#i-trash"/></svg></span>
+                </div>
+                <div class="card-body">
+                  <div class="card-title">Instagram · 2026-12-10</div>
+                  <div class="meta"><span class="num">2026-12-10</span><span class="chip">디자인 참고</span><span>Instagram</span></div>
+                </div>
+              </article>
+              <div class="add-card" aria-label="새 카드 추가"><svg><use href="#i-plus"/></svg></div>
+            </div>
+          </div>
+        </div></div>
+        <div class="notes">
+          <p class="note">① 첨부 이미지가 있으면 그 이미지를 써요. ② 이미지가 없고 유형이 '구간'이면 구간 중 무작위 장면을 써요. ③ 이미지가 없고 유형이 '전체'이면 출처 아이콘과 텍스트만 보여요.</p>
+          <p class="note">카드 제목이 길면 한 줄로 줄이고 끝에 '...'을 붙여요. 수정(연필), 삭제(휴지통) 아이콘은 카드 우측 상단에 있어요.</p>
+          <p class="note">'+' 카드는 카드가 몇 개든 항상 맨 끝에 있어요.</p>
+          <p class="tbd"><span class="tag-tbd">TBD</span> 이미지를 여러 장 첨부했을 때 어느 이미지를 썸네일로 쓸지 정해지지 않았어요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 추가 폼 ===== -->
+  <section class="section" aria-labelledby="form-h">
+    <div class="section-head">
+      <p class="ref">3-(1). 아카이빙 추가 · 애플리케이션 내에서 추가</p>
+      <h2 id="form-h">아카이빙 추가 폼</h2>
+      <p class="lede">카드 종류(영상·웹사이트 / 이미지)와 입력에 따라 필요한 칸만 나타나요. 5가지 상태를 그렸어요. 메인 화면의 '+' 카드를 누르면 열려요.</p>
+    </div>
+    <div class="frames two" id="forms"></div>
+  </section>
+</main>
+
+<script>
+  // 폼 5가지 상태를 같은 틀에서 만든다. mode: 'link'(영상·웹사이트) | 'image'(이미지)
+  // content: 내용란에 들어간 덩어리. ['t', 글] 또는 ['i', 이미지번호]
+  const forms = [
+    {
+      name: 'A. 처음 열었을 때',
+      sub: '영상·웹사이트가 기본 선택',
+      mode: 'link',
+      link: { v: '', ph: 'https://' },
+      title: { kind: 'ph', text: '링크를 붙이면 자동으로 채워져요' },
+      type: 'on-range', time: true,
+      source: { kind: 'ph', text: '링크를 붙이면 자동으로 정해져요' },
+      content: [],
+      canSave: false,
+      notes: [
+        ['note', '카드를 만들기 전에 위쪽 버튼으로 \'영상·웹사이트\'와 \'이미지\' 중 하나를 골라요. 처음에는 \'영상·웹사이트\'가 선택돼 있어요.'],
+        ['note', '이 모드에서는 링크가 비어 있으면 [추가] 버튼이 눌리지 않아요.'],
+        ['note', '아카이빙 유형은 \'구간\'이 기본값이에요. 출처 칸은 링크를 붙이면 그때 나타나요.']
+      ]
+    },
+    {
+      name: 'B. 유튜브 링크를 붙인 직후',
+      sub: '제목을 가져오는 중 · 내용에 글만 입력',
+      mode: 'link',
+      link: { v: 'https://youtu.be/xxxxxxxxxxx' },
+      title: { kind: 'loading' },
+      type: 'on-range', time: true, timeVals: ['00:01:20', '00:03:45'],
+      source: { kind: 'chip', text: 'YouTube' },
+      content: [['t', '2분 지점부터 스트레칭 순서가 나옴. 허리 돌리기는 건너뛰어도 됨.']],
+      canSave: true,
+      notes: [
+        ['note', '가져오는 동안 제목 칸에 \'불러오는 중\'을 보여줘요. 가져온 제목은 직접 고칠 수 있어요.'],
+        ['note', '제목 가져오기에 실패하거나 칸을 비우면 \'YouTube · 2026-12-18\'처럼 출처와 저장 날짜로 저장해요.']
+      ]
+    },
+    {
+      name: 'C. 유튜브가 아닌 링크',
+      sub: 'X 링크를 붙인 상태 · 내용에 글과 이미지를 함께 입력',
+      mode: 'link',
+      link: { v: 'https://x.com/user/status/123456789' },
+      title: { kind: 'val', text: '오늘 배포한 디자인 시스템 체크리스트 공유합니다' },
+      type: 'off-all', time: false,
+      source: { kind: 'chip', text: 'X' },
+      content: [['t', '버튼 상태 정의 부분 참고하기.'], ['i', 1], ['t', '위 캡처의 간격 규칙을 우리 프로젝트에도 적용해 보자.']],
+      canSave: true,
+      notes: [
+        ['note', '유튜브가 아닌 링크(X, 인스타, 그 외 사이트)를 붙이면 유형이 자동으로 \'전체\'가 되고, 아카이빙 유형과 구간 시작·종료 칸은 화면에서 빠져요.'],
+        ['note', '출처는 링크를 보고 자동으로 정해요. 모르는 사이트는 \'기타\'로 표시해요.']
+      ]
+    },
+    {
+      name: 'D. 이미지 선택: 처음 열었을 때',
+      sub: '링크 · 유형 · 구간 칸이 나타나지 않아요',
+      mode: 'image',
+      attach: 0,
+      title: { kind: 'ph', text: '이미지 · 2026-12-18' },
+      source: { kind: 'chip', text: '이미지' },
+      content: [],
+      canSave: false,
+      notes: [
+        ['note', '\'이미지\'를 고르면 콘텐츠 링크 자리가 \'이미지 첨부(필수)\'로 바뀌고, 아카이빙 유형과 구간 시작·종료 칸은 화면에 나오지 않아요.'],
+        ['note', '이미지를 1장 이상 첨부해야 [추가] 버튼이 눌려요. 제목을 비우면 \'이미지 · 저장 날짜\'로 저장해요.']
+      ]
+    },
+    {
+      name: 'E. 이미지 선택: 내용 입력 후',
+      sub: '글과 이미지를 번갈아 입력',
+      mode: 'image',
+      attach: 2,
+      title: { kind: 'val', text: '' , placeholder: '이미지 · 2026-12-18' },
+      source: { kind: 'chip', text: '이미지' },
+      content: [['t', '성수동 전시 후기. 조명 쓰는 방식이 인상적이었음.'], ['i', 1], ['t', '두 번째 사진은 입구 쪽 설치 작품.']],
+      canSave: true,
+      notes: [
+        ['note', '\'이미지 첨부\'는 카드의 대표 이미지예요. \'내용\'은 글과 이미지를 자유롭게 섞어 적는 칸이에요.'],
+        ['tbd', '<span class="tag-tbd">TBD</span> 이미지는 최대 10장까지 붙여넣을 수 있는데, 이 장수는 아직 확정이 아니에요.']
+      ]
+    }
+  ];
+
+  function inputHtml(opt) {
+    if (opt.kind === 'loading') {
+      return '<div class="input" aria-busy="true"><span class="skeleton"></span><span class="hint">불러오는 중…</span></div>';
+    }
+    if (opt.kind === 'val' && opt.text) return '<div class="input filled">' + opt.text + '</div>';
+    if (opt.kind === 'val') return '<div class="input">' + opt.placeholder + '</div>';
+    return '<div class="input">' + opt.text + '</div>';
+  }
+
+  function contentHtml(f) {
+    const body = f.content.length
+      ? f.content.map(c => c[0] === 't'
+          ? '<p class="ed-text">' + c[1] + '</p>'
+          : '<div class="ed-img">이미지 ' + c[1] + '</div>').join('')
+      : '<p class="ed-ph">' + (f.mode === 'image'
+          ? '이미지를 Ctrl+V로 붙여넣고, 글도 자유롭게 적어 보세요'
+          : '메모를 적거나 이미지를 Ctrl+V로 붙여넣어 보세요') + '</p>';
+    return '<div class="field"><label>내용</label>' +
+      '<div class="editor">' + body +
+        '<div class="ed-foot"><span>글과 이미지를 자유롭게 넣을 수 있어요</span></div>' +
+      '</div></div>';
+  }
+
+  function renderForm(f) {
+    const isLink = f.mode === 'link';
+    const off = f.type === 'off-all';
+    const tv = f.timeVals || ['00:00:00', '00:00:00'];
+    const hasSource = f.source.kind === 'chip';
+    const sourceHtml = hasSource
+      ? '<div class="field"><span class="label">콘텐츠 출처</span><div class="input"><span class="chip">' + f.source.text + '</span><span class="hint">자동 설정</span></div></div>'
+      : '';
+    let attachImgs = '';
+    for (let i = 0; i < (f.attach || 0); i++) attachImgs += '<span class="img">이미지 ' + (i + 1) + '</span>';
+    const notes = f.notes.map(n => '<p class="' + n[0] + '">' + n[1] + '</p>').join('');
+
+    const linkPart = isLink
+      ? '<div class="field"><label>콘텐츠 링크<span class="req">필수</span></label>' +
+          '<div class="input ' + (f.link.v ? 'filled' : '') + '">' + (f.link.v || f.link.ph) + '</div></div>'
+      : '<div class="field"><label>이미지 첨부<span class="req">필수</span></label>' +
+          '<div class="paste">' + attachImgs + '<span>Ctrl+V로 붙여넣기</span><span class="count">' + f.attach + ' / 10</span></div></div>';
+    const typePart = (isLink && !off)
+      ? '<div class="field"><span class="label">아카이빙 유형</span>' +
+          '<div class="seg"><span class="on">구간</span><span>전체</span></div></div>' +
+        '<div class="row">' +
+          '<div class="field"><label>구간 시작</label><div class="input filled">' + tv[0] + '</div></div>' +
+          '<div class="field"><label>구간 종료</label><div class="input filled">' + tv[1] + '</div></div>' +
+        '</div>'
+      : '';
+
+    return '<div class="fig">' +
+      '<div class="cap"><b>' + f.name + '</b><small>' + f.sub + '</small></div>' +
+      '<div class="scroll"><div class="win form">' +
+        '<div class="form-head">' +
+          '<h3>새 카드 추가</h3>' +
+          '<div class="seg mode" role="group" aria-label="카드 종류">' +
+            '<span class="' + (isLink ? 'on' : '') + '">영상·웹사이트</span>' +
+            '<span class="' + (isLink ? '' : 'on') + '">이미지</span>' +
+          '</div>' +
+          '<span class="ref">3-(1)</span>' +
+        '</div>' +
+        linkPart +
+        '<div class="field"><label>카드 제목</label>' + inputHtml(f.title) + '</div>' +
+        '<div class="' + (hasSource ? 'row' : '') + '">' +
+          '<div class="field"><label>카테고리</label><div class="input">전체 <span style="margin-left:auto">▾</span></div></div>' +
+          sourceHtml +
+        '</div>' +
+        typePart +
+        contentHtml(f) +
+        '<div class="actions"><span class="btn">취소</span><span class="btn primary' + (f.canSave ? '' : ' disabled') + '">추가</span></div>' +
+      '</div></div>' +
+      '<div class="notes">' + notes + '</div>' +
+    '</div>';
+  }
+
+  document.getElementById('forms').innerHTML = forms.map(renderForm).join('');
+</script>
+</body>
+</html>
