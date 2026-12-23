@@ -32,7 +32,7 @@
 Electron (셸)
  ├─ main: 창, 전역 단축키, 클립보드, FastAPI 프로세스 실행·종료
  └─ renderer: React + TypeScript
-        │  HTTP (http://127.0.0.1:<빈 포트>/api/v1)
+        │  HTTP (http://127.0.0.1:<빈 포트>)
         ▼
 FastAPI (로컬 sidecar)
  ├─ 카테고리·카드 CRUD, 링크 분석, 제목·썸네일 가져오기
@@ -61,7 +61,7 @@ FastAPI (로컬 sidecar)
 - Alembic은 SQLite를 위해 **`render_as_batch=True`** 를 켠다.
 - Pydantic 스키마는 **`model_config = ConfigDict(from_attributes=True)`** 로 SQLAlchemy 객체를 바로 변환한다.
 - DB 접근은 **저장소 계층(repository) 한 곳**에 모은다.
-- API 경로는 처음부터 **`/api/v1/...`** 로 버전을 붙인다.
+- API 경로는 **`/cards`처럼 접두사(`/api/v1` 등) 없이** RESTful하게 만든다.
 - FastAPI는 **`127.0.0.1`에만 바인딩**하고, 실행마다 만든 임의 토큰으로 요청을 확인한다.
 - 데이터 폴더 경로는 **Electron이 정해 FastAPI에 넘긴다.**
 
