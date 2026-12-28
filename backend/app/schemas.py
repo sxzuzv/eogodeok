@@ -11,6 +11,10 @@ class CategoryCreate(BaseModel):
     parent_id: int | None = None  # 없으면 최상위 카테고리
 
 
+class CategoryUpdate(BaseModel):
+    name: Name  # 이름만 변경 가능
+
+
 class CategoryPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
