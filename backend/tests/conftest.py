@@ -10,6 +10,7 @@ def temp_data_dir(monkeypatch, tmp_path):
     data_dir = tmp_path / "data"
     monkeypatch.setenv("EOGODEOK_DATA_DIR", str(data_dir))
     monkeypatch.delenv("EOGODEOK_DATABASE_URL", raising=False)
+    monkeypatch.delenv("EOGODEOK_TOKEN", raising=False)
     get_settings.cache_clear()
     get_engine.cache_clear()
 
