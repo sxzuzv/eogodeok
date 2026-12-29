@@ -116,3 +116,99 @@ def test_token_is_required(client):
 
     assert response.status_code == 401
     assert count_cards() == 0
+
+
+def create_category(client, name, parent_id=None) -> int:
+    body = {"name": name, "parent_id": parent_id}
+    return client.post("/categories", json=body).json()["id"]
+
+
+def create_card(client, title, category_id=None) -> dict:
+    body = FULL | {"title": title, "category_id": category_id}
+    return client.post("/cards", json=body).json()
+
+
+def titles(response) -> list[str]:
+    return [card["title"] for card in response.json()]
+
+
+def test_list_is_empty_at_first(client):
+    response = client.get("/cards")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_list_cards_newest_first(client):
+    first = create_card(client, "첫째")
+    second = create_card(client, "둘째")
+
+    response = client.get("/cards")
+
+    assert response.status_code == 200
+    assert response.json() == [second, first]
+
+
+def test_list_orders_by_created_at(client):
+    # 나중에 만든(id가 큰) 카드라도 저장 시간이 이르면 뒤에 온다
+    with Session(get_engine()) as db:
+        for title, year in [("최근", 2026), ("예전", 2025)]:
+            db.add(Card(card_type="link", scope="full", title=title, source="기타",
+                        created_at=datetime(year, 1, 1)))
+            db.commit()
+
+    assert titles(client.get("/cards")) == ["최근", "예전"]
+
+
+def test_list_includes_subcategories(client):
+    parent = create_category(client, "최애")
+    child = create_category(client, "무대", parent)
+    grandchild = create_category(client, "콘서트", child)
+    other = create_category(client, "요리")
+    create_card(client, "없음")
+    create_card(client, "상위", parent)
+    create_card(client, "하위", child)
+    create_card(client, "하위의 하위", grandchild)
+    create_card(client, "다른", other)
+
+    by_parent = client.get("/cards", params={"category_id": parent})
+    by_child = client.get("/cards", params={"category_id": child})
+
+    assert titles(by_parent) == ["하위의 하위", "하위", "상위"]
+    assert titles(by_child) == ["하위의 하위", "하위"]
+    assert len(client.get("/cards").json()) == 5
+
+
+@pytest.mark.parametrize(
+    "category_id, status_code, detail",
+    [
+        ("999", 404, "카테고리를 찾을 수 없어요."),
+        ("abc", 422, "입력값이 올바르지 않아요."),
+    ],
+)
+def test_list_with_wrong_category(client, category_id, status_code, detail):
+    response = client.get("/cards", params={"category_id": category_id})
+
+    assert response.status_code == status_code
+    assert response.json() == {"detail": detail}
+
+
+def test_read_card(client):
+    card = create_card(client, "제목")
+
+    response = client.get(f"/cards/{card['id']}")
+
+    assert response.status_code == 200
+    assert response.json() == card
+
+
+def test_missing_card(client):
+    response = client.get("/cards/999")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "카드를 찾을 수 없어요."}
+
+
+@pytest.mark.parametrize("path", ["/cards", "/cards/1"])
+def test_token_is_required_to_read(client, path):
+    assert TestClient(app).get(path).status_code == 401
