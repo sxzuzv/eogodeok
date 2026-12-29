@@ -3,6 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_http_client
+from app.core.titles import MAX_PAGE_BYTES
 from app.main import app
 
 VIDEO = "dQw4w9WgXcQ"
@@ -81,7 +82,6 @@ def test_title_is_null_when_fetch_fails(client, fake_site, reply):
         "https://www.youtube.com/@channel",
         "https://x.com/user/status/1",
         "https://www.instagram.com/reel/abc/",
-        "https://example.com/page",
     ],
 )
 def test_unsupported_link_is_not_requested(client, fake_site, url):
@@ -112,3 +112,77 @@ def test_token_is_required(client, fake_site):
 
     assert response.status_code == 401
     assert fake_site.requests == []
+
+
+PAGE = "https://example.com/post"
+
+
+def html(body: bytes, content_type="text/html; charset=utf-8", status_code=200):
+    return lambda request: httpx.Response(
+        status_code, content=body, headers={"content-type": content_type}
+    )
+
+
+@pytest.mark.parametrize(
+    "reply, title",
+    [
+        (html("<head><title>\n 글 &amp;  제목\n</title></head>".encode()), "글 & 제목"),
+        (html(b"<title>first</title><svg><title>icon</title></svg>"), "first"),
+        (
+            html("<title>한글 제목</title>".encode("euc-kr"), "text/html; charset=euc-kr"),
+            "한글 제목",
+        ),
+        (
+            html('<meta charset="euc-kr"><title>한글</title>'.encode("euc-kr"), "text/html"),
+            "한글",
+        ),
+        (html(b"<title>ok</title>", "text/html; charset=unknown"), "ok"),
+    ],
+    ids=["spaces-entities", "first-only", "header-charset", "meta-charset", "unknown"],
+)
+def test_page_title(client, fake_site, reply, title):
+    fake_site.reply = reply
+
+    response = read_title(client, PAGE)
+
+    assert response.json() == {"title": title}
+    assert [str(request.url) for request in fake_site.requests] == [PAGE]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        timeout,
+        html(b"<title>Not Found</title>", status_code=404),
+        html(b"<title>file</title>", "application/octet-stream"),
+        html(b"<p>no title</p>"),
+        html(b"<title>  </title>"),
+        html(b" " * MAX_PAGE_BYTES + b"<title>too late</title>"),
+    ],
+    ids=["timeout", "404", "not-html", "no-title", "blank", "too-far"],
+)
+def test_page_title_is_null(client, fake_site, reply):
+    fake_site.reply = reply
+
+    response = read_title(client, PAGE)
+
+    assert response.status_code == 200
+    assert response.json() == {"title": None}
+
+
+def test_page_title_follows_redirect(client, fake_site):
+    def reply(request):
+        if request.url.path == "/post":
+            return httpx.Response(301, headers={"location": "/moved"})
+        return html(b"<title>moved</title>")(request)
+
+    fake_site.reply = reply
+
+    assert read_title(client, PAGE).json() == {"title": "moved"}
+
+
+def test_page_with_wrong_port(client, fake_site):
+    response = read_title(client, "https://example.com:abc/")
+
+    assert response.status_code == 200
+    assert response.json() == {"title": None}
