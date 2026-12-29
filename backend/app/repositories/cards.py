@@ -1,7 +1,10 @@
+from collections.abc import Sequence
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.links import LinkInfo
-from app.models import Card
+from app.models import Card, Category
 from app.schemas import CardCreate
 
 
@@ -17,3 +20,26 @@ def create_card(db: Session, data: CardCreate, link: LinkInfo, title: str) -> Ca
     db.commit()
     db.refresh(card)
     return card
+
+
+def get_card(db: Session, card_id: int) -> Card | None:
+    return db.get(Card, card_id)
+
+
+def list_cards(db: Session, category_id: int | None = None) -> Sequence[Card]:
+    # 최신순. 저장 시간은 초 단위라서, 같은 초면 나중에 만든(id가 큰) 카드가 먼저
+    query = select(Card).order_by(Card.created_at.desc(), Card.id.desc())
+
+    if category_id is not None:
+        # 재귀 CTE: 고른 카테고리에서 시작해 자식, 손자를 계속 찾아 모은다
+        tree = (
+            select(Category.id)
+            .where(Category.id == category_id)
+            .cte("category_tree", recursive=True)
+        )
+        tree = tree.union_all(
+            select(Category.id).where(Category.parent_id == tree.c.id)
+        )
+        query = query.where(Card.category_id.in_(select(tree.c.id)))
+
+    return db.scalars(query).all()

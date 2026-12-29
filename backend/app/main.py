@@ -21,4 +21,4 @@ app.include_router(api_router)
 @app.exception_handler(RequestValidationError)
 def handle_validation_error(request: Request, error: RequestValidationError):
     # 형식이 틀린 요청의 기본 영어 메시지를 한국어로 바꿈
-    return JSONResponse(status_code=422, content={"detail": "입력값이 올바르지 않아요"})
+    return JSONResponse(status_code=422, content={"detail": "입력값이 올바르지 않아요."})

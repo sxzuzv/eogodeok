@@ -53,7 +53,7 @@ def test_missing_or_wrong_token_is_blocked(monkeypatch, headers):
     response = token_client().get("/check", headers=headers)
 
     assert response.status_code == 401
-    assert response.json() == {"detail": "인증에 실패했어요"}
+    assert response.json() == {"detail": "인증에 실패했어요."}
 
 
 def test_blocked_when_server_has_no_token():

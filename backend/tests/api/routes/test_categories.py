@@ -25,7 +25,7 @@ def test_name_is_required(client, body):
     response = client.post("/categories", json=body)
 
     assert response.status_code == 422
-    assert response.json() == {"detail": "입력값이 올바르지 않아요"}
+    assert response.json() == {"detail": "입력값이 올바르지 않아요."}
     assert client.get("/categories").json() == []
 
 
@@ -33,7 +33,7 @@ def test_parent_must_exist(client):
     response = client.post("/categories", json={"name": "무대", "parent_id": 999})
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "상위 카테고리를 찾을 수 없어요"}
+    assert response.json() == {"detail": "상위 카테고리를 찾을 수 없어요."}
     assert client.get("/categories").json() == []
 
 
@@ -90,7 +90,7 @@ def test_cannot_delete_category_with_child(client):
     response = client.delete(f"/categories/{parent['id']}")
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "하위 카테고리가 있어서 삭제할 수 없어요"}
+    assert response.json() == {"detail": "하위 카테고리가 있어서 삭제할 수 없어요."}
     assert client.get("/categories").json() == [parent, child]
 
 
@@ -99,4 +99,4 @@ def test_missing_category(client, method, body):
     response = client.request(method, "/categories/999", json=body)
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "카테고리를 찾을 수 없어요"}
+    assert response.json() == {"detail": "카테고리를 찾을 수 없어요."}

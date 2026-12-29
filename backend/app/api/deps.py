@@ -35,6 +35,6 @@ def verify_token(
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="인증에 실패했어요",
+            detail="인증에 실패했어요.",
             headers={"WWW-Authenticate": "Bearer"},
         )

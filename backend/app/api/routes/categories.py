@@ -11,7 +11,7 @@ router = APIRouter(prefix="/categories", tags=["categories"])
 def get_category_or_404(db: SessionDep, category_id: int) -> Category:
     category = repository.get_category(db, category_id)
     if category is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "카테고리를 찾을 수 없어요")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "카테고리를 찾을 수 없어요.")
     return category
 
 
@@ -23,7 +23,7 @@ def read_categories(db: SessionDep):
 @router.post("", response_model=CategoryPublic, status_code=status.HTTP_201_CREATED)
 def create_category(data: CategoryCreate, db: SessionDep):
     if data.parent_id is not None and repository.get_category(db, data.parent_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "상위 카테고리를 찾을 수 없어요")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "상위 카테고리를 찾을 수 없어요.")
     return repository.create_category(db, data)
 
 
@@ -38,6 +38,6 @@ def delete_category(category_id: int, db: SessionDep):
     category = get_category_or_404(db, category_id)
     if repository.has_children(db, category_id):
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "하위 카테고리가 있어서 삭제할 수 없어요"
+            status.HTTP_409_CONFLICT, "하위 카테고리가 있어서 삭제할 수 없어요."
         )
     repository.delete_category(db, category)
