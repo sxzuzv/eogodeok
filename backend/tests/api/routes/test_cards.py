@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -535,3 +536,50 @@ def test_token_is_required_to_read_image(client):
     card = create_image_card(client, PNG)
 
     assert TestClient(app).get(image_url(card)).status_code == 401
+
+
+def test_delete_image_card_removes_only_its_files(client, temp_data_dir):
+    kept = create_image_card(client, GIF)
+    kept_files = saved_files(temp_data_dir)
+    card = create_image_card(client, PNG, JPEG)
+
+    response = client.delete(f"/cards/{card['id']}")
+
+    assert response.status_code == 204
+    assert saved_files(temp_data_dir) == kept_files
+    assert client.get(image_url(kept)).content == GIF
+
+
+def test_delete_image_card_with_missing_file(client, temp_data_dir):
+    card = create_image_card(client, PNG)
+    for path in saved_files(temp_data_dir):
+        path.unlink()
+
+    assert client.delete(f"/cards/{card['id']}").status_code == 204
+    assert count_cards() == 0
+
+
+def test_card_is_deleted_even_if_file_cannot_be_removed(client, monkeypatch):
+    card = create_image_card(client, PNG)
+
+    def fail(*args, **kwargs):
+        raise PermissionError("사용 중인 파일")
+
+    monkeypatch.setattr(Path, "unlink", fail)
+
+    assert client.delete(f"/cards/{card['id']}").status_code == 204
+    assert count_cards() == 0
+
+
+def test_files_stay_when_delete_fails(client, temp_data_dir, monkeypatch):
+    card = create_image_card(client, PNG)
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("DB 삭제 실패")
+
+    monkeypatch.setattr(repository, "delete_card", fail)
+
+    with pytest.raises(RuntimeError):
+        client.delete(f"/cards/{card['id']}")
+
+    assert len(saved_files(temp_data_dir)) == 1

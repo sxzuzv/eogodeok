@@ -1,5 +1,8 @@
+import logging
 from pathlib import Path
 from uuid import uuid4
+
+logger = logging.getLogger(__name__)
 
 IMAGES_FOLDER = "images"
 MAX_IMAGE_COUNT = 10
@@ -37,4 +40,8 @@ def save_image(data_dir: Path, data: bytes, extension: str) -> str:
 
 def delete_images(data_dir: Path, paths: list[str]) -> None:
     for path in paths:
-        (data_dir / path).unlink(missing_ok=True)
+        try:
+            (data_dir / path).unlink(missing_ok=True)
+        except OSError:
+            # 다른 프로그램이 파일을 쓰고 있는 경우 등. 남은 파일은 기록만 하고 넘어간다
+            logger.warning("이미지 파일을 지우지 못했어요: %s", path, exc_info=True)

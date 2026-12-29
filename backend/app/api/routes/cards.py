@@ -166,4 +166,8 @@ def update_card(card_id: int, data: CardUpdate, db: SessionDep):
 @router.delete("/{card_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_card(card_id: int, db: SessionDep):
     card = get_card_or_404(db, card_id)
+    # 삭제하면 기록을 읽을 수 없으니 파일 경로를 먼저 챙긴다
+    paths = [image.path for image in card.images]
     repository.delete_card(db, card)
+    # DB에서 지운 뒤에 파일을 지운다 (DB 삭제가 실패하면 파일은 남는다)
+    delete_images(get_settings().data_dir, paths)
