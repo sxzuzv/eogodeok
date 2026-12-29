@@ -4,6 +4,13 @@ from uuid import uuid4
 IMAGES_FOLDER = "images"
 MAX_IMAGE_COUNT = 10
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10MB
+# 저장한 확장자별로 응답에 붙일 파일 종류
+MEDIA_TYPES = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "gif": "image/gif",
+    "webp": "image/webp",
+}
 
 
 def find_extension(data: bytes) -> str | None:

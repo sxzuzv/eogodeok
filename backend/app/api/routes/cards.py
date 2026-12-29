@@ -2,12 +2,14 @@ from datetime import UTC, date
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 
 from app.api.deps import SessionDep
 from app.core.config import get_settings
 from app.core.images import (
     MAX_IMAGE_BYTES,
     MAX_IMAGE_COUNT,
+    MEDIA_TYPES,
     delete_images,
     find_extension,
     save_image,
@@ -92,6 +94,16 @@ def read_cards(db: SessionDep, category_id: int | None = None):
 @router.get("/{card_id}", response_model=CardPublic)
 def read_card(card_id: int, db: SessionDep):
     return get_card_or_404(db, card_id)
+
+
+@router.get("/{card_id}/images/{image_id}", response_class=FileResponse)
+def read_card_image(card_id: int, image_id: int, db: SessionDep):
+    image = repository.get_image(db, card_id, image_id)
+    path = None if image is None else get_settings().data_dir / image.path
+    # 기록이 없거나 파일이 사라졌으면 404
+    if path is None or not path.is_file():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "이미지를 찾을 수 없어요.")
+    return FileResponse(path, media_type=MEDIA_TYPES[path.suffix.removeprefix(".")])
 
 
 @router.post("", response_model=CardPublic, status_code=status.HTTP_201_CREATED)

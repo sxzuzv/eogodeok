@@ -53,6 +53,14 @@ def get_card(db: Session, card_id: int) -> Card | None:
     return db.get(Card, card_id)
 
 
+def get_image(db: Session, card_id: int, image_id: int) -> CardImage | None:
+    # 다른 카드의 이미지는 꺼내지 않는다
+    query = select(CardImage).where(
+        CardImage.id == image_id, CardImage.card_id == card_id
+    )
+    return db.scalar(query)
+
+
 def list_cards(db: Session, category_id: int | None = None) -> Sequence[Card]:
     # 최신순. 저장 시간은 초 단위라서, 같은 초면 나중에 만든(id가 큰) 카드가 먼저
     query = select(Card).order_by(Card.created_at.desc(), Card.id.desc())

@@ -478,3 +478,60 @@ def test_token_is_required_for_image_card(client, temp_data_dir):
 
     assert response.status_code == 401
     assert saved_files(temp_data_dir) == []
+
+
+def create_image_card(client, *contents) -> dict:
+    return client.post("/cards/image", files=image_files(*contents)).json()
+
+
+def image_url(card, index=0) -> str:
+    return f"/cards/{card['id']}/images/{card['images'][index]['id']}"
+
+
+@pytest.mark.parametrize(
+    "content, media_type",
+    [(PNG, "image/png"), (JPEG, "image/jpeg"), (GIF, "image/gif"),
+     (WEBP, "image/webp")],
+    ids=["png", "jpeg", "gif", "webp"],
+)
+def test_read_card_image(client, content, media_type):
+    card = create_image_card(client, content)
+
+    response = client.get(image_url(card))
+
+    assert response.status_code == 200
+    assert response.content == content
+    assert response.headers["content-type"] == media_type
+
+
+def test_cannot_read_image_through_other_card(client):
+    card = create_image_card(client, PNG)
+    other = create_image_card(client, JPEG)
+    image_id = card["images"][0]["id"]
+
+    for url in [
+        f"/cards/{other['id']}/images/{image_id}",
+        f"/cards/999/images/{image_id}",
+        f"/cards/{card['id']}/images/999",
+    ]:
+        response = client.get(url)
+
+        assert response.status_code == 404
+        assert response.json() == {"detail": "이미지를 찾을 수 없어요."}
+
+
+def test_missing_image_file(client, temp_data_dir):
+    card = create_image_card(client, PNG)
+    for path in saved_files(temp_data_dir):
+        path.unlink()
+
+    response = client.get(image_url(card))
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "이미지를 찾을 수 없어요."}
+
+
+def test_token_is_required_to_read_image(client):
+    card = create_image_card(client, PNG)
+
+    assert TestClient(app).get(image_url(card)).status_code == 401
