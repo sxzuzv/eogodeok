@@ -80,7 +80,7 @@ def test_title_is_null_when_fetch_fails(client, fake_site, reply):
     "url",
     [
         "https://www.youtube.com/@channel",
-        "https://x.com/user/status/1",
+        "https://x.com/user",
         "https://www.instagram.com/reel/abc/",
     ],
 )
@@ -183,6 +183,60 @@ def test_page_title_follows_redirect(client, fake_site):
 
 def test_page_with_wrong_port(client, fake_site):
     response = read_title(client, "https://example.com:abc/")
+
+    assert response.status_code == 200
+    assert response.json() == {"title": None}
+
+
+POST = "https://x.com/user_1/status/123?s=20"
+
+
+def embed(text: str):
+    html = (
+        f'<blockquote class="twitter-tweet"><p lang="ko" dir="ltr">{text}</p>'
+        '&mdash; 이름 (@user_1) <a href="https://twitter.com/">날짜</a></blockquote>'
+    )
+    return lambda request: httpx.Response(200, json={"html": html})
+
+
+@pytest.mark.parametrize(
+    "text, title",
+    [
+        ("오늘 &amp; 내일<br>무대", "오늘 & 내일 무대"),
+        ('사진 <a href="#">#최애</a> <a href="#">pic.twitter.com/abc</a>', "사진 #최애"),
+        (
+            '링크 <a href="#">https://t.co/a</a> 설명 <a href="#">https://t.co/b</a>',
+            "링크 https://t.co/a 설명",
+        ),
+        ('<a href="#">pic.x.com/abc</a>', None),
+    ],
+    ids=["line-break", "photo", "middle-link", "photo-only"],
+)
+def test_x_post_title(client, fake_site, text, title):
+    fake_site.reply = embed(text)
+
+    response = read_title(client, POST)
+
+    assert response.json() == {"title": title}
+    [request] = fake_site.requests
+    assert request.url.host == "publish.x.com"
+    assert request.url.params["url"] == "https://twitter.com/user_1/status/123"
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        timeout,
+        lambda request: httpx.Response(404, text="Not Found"),
+        lambda request: httpx.Response(403, text="Forbidden"),
+        lambda request: httpx.Response(200, json={}),
+    ],
+    ids=["timeout", "404", "403", "no-html"],
+)
+def test_x_title_is_null(client, fake_site, reply):
+    fake_site.reply = reply
+
+    response = read_title(client, POST)
 
     assert response.status_code == 200
     assert response.json() == {"title": None}
