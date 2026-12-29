@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.links import LinkInfo
-from app.models import Card, Category
+from app.models import Card, CardImage, Category
 from app.schemas import CardCreate, CardUpdate
 
 
@@ -15,6 +15,33 @@ def create_card(db: Session, data: CardCreate, link: LinkInfo, title: str) -> Ca
         title=title,
         source=link.source,
         youtube_video_id=link.youtube_video_id,
+    )
+    db.add(card)
+    db.commit()
+    db.refresh(card)
+    return card
+
+
+def create_image_card(
+    db: Session,
+    *,
+    title: str,
+    content: str,
+    source: str,
+    category_id: int | None,
+    paths: list[str],
+) -> Card:
+    card = Card(
+        card_type="image",
+        title=title,
+        content=content,
+        source=source,
+        category_id=category_id,
+        # 받은 순서가 그대로 position (0번이 썸네일)
+        images=[
+            CardImage(path=path, position=position)
+            for position, path in enumerate(paths)
+        ],
     )
     db.add(card)
     db.commit()

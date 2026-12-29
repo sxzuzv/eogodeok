@@ -6,8 +6,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import get_engine
+from app.core.images import MAX_IMAGE_BYTES
 from app.main import app
 from app.models import Card
+from app.repositories import cards as repository
 
 VIDEO = "dQw4w9WgXcQ"
 YOUTUBE = f"https://youtu.be/{VIDEO}"
@@ -48,6 +50,7 @@ def test_create_clip_card(client):
         "title": "엔딩 요정",
         "source": "YouTube",
         "youtube_video_id": VIDEO,
+        "images": [],
     }
     assert count_cards() == 1
 
@@ -337,3 +340,141 @@ def test_token_is_required_to_delete(client):
 
     assert response.status_code == 401
     assert client.get("/cards").json() == [card]
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"png"
+JPEG = b"\xff\xd8\xff" + b"jpeg"
+GIF = b"GIF89a" + b"gif"
+WEBP = b"RIFF\x00\x00\x00\x00WEBP" + b"webp"
+
+
+def image_files(*contents) -> list:
+    # 파일 이름은 형식 확인에 쓰지 않는다
+    return [("images", ("photo.jpeg", content)) for content in contents]
+
+
+def saved_files(data_dir) -> list:
+    return list(data_dir.glob("images/*"))
+
+
+def test_create_image_card(client, temp_data_dir):
+    category_id = create_category(client, "최애")
+    data = {
+        "title": "  전시  ",
+        "content": "후기",
+        "source": "  성수동 전시  ",
+        "category_id": str(category_id),
+    }
+
+    response = client.post(
+        "/cards/image", data=data, files=image_files(PNG, JPEG, GIF, WEBP)
+    )
+
+    assert response.status_code == 201
+    card = response.json()
+    assert card["card_type"] == "image"
+    assert card["title"] == "전시"
+    assert card["content"] == "후기"
+    assert card["source"] == "성수동 전시"
+    assert card["category_id"] == category_id
+    for field in ["url", "scope", "start_ms", "end_ms", "youtube_video_id"]:
+        assert card[field] is None
+    assert [image["position"] for image in card["images"]] == [0, 1, 2, 3]
+    assert client.get(f"/cards/{card['id']}").json() == card
+
+    # DB에는 상대 경로만 저장하고, 보낸 순서와 내용이 그대로여야 한다
+    with Session(get_engine()) as db:
+        paths = [image.path for image in db.get(Card, card["id"]).images]
+    assert all(path.startswith("images/") for path in paths)
+    assert [path.rsplit(".", 1)[1] for path in paths] == ["png", "jpg", "gif", "webp"]
+    assert [(temp_data_dir / path).read_bytes() for path in paths] == [
+        PNG, JPEG, GIF, WEBP
+    ]
+
+
+@pytest.mark.parametrize(
+    "data, source, title_source",
+    [
+        ({}, "이미지", "이미지"),
+        ({"source": "  ", "title": "  ", "category_id": ""}, "이미지", "이미지"),
+        ({"source": "성수동"}, "성수동", "성수동"),
+    ],
+)
+def test_image_card_defaults(client, data, source, title_source):
+    response = client.post("/cards/image", data=data, files=image_files(PNG))
+
+    assert response.status_code == 201
+    card = response.json()
+    assert card["source"] == source
+    assert card["title"] == f"{title_source} · {date.today().isoformat()}"
+    assert card["content"] == ""
+    assert card["category_id"] is None
+
+
+def test_image_limits_are_inclusive(client):
+    largest = PNG + b"0" * (MAX_IMAGE_BYTES - len(PNG))
+
+    response = client.post(
+        "/cards/image", files=image_files(largest, *[PNG] * 9)
+    )
+
+    assert response.status_code == 201
+    assert len(response.json()["images"]) == 10
+
+
+@pytest.mark.parametrize(
+    "contents, status_code, detail",
+    [
+        ([], 422, "이미지를 1장 이상 첨부해 주세요."),
+        ([PNG] * 11, 422, "이미지는 최대 10장까지 첨부할 수 있어요."),
+        (
+            [PNG, PNG + b"0" * MAX_IMAGE_BYTES],
+            413,
+            "이미지 한 장은 10MB를 넘을 수 없어요.",
+        ),
+        ([PNG, b"<svg></svg>"], 422, "PNG, JPG(JPEG), GIF, WEBP 이미지만 첨부할 수 있어요."),
+        ([b""], 422, "PNG, JPG(JPEG), GIF, WEBP 이미지만 첨부할 수 있어요."),
+    ],
+    ids=["none", "too-many", "too-big", "not-image", "empty"],
+)
+def test_invalid_image_card_saves_nothing(
+    client, temp_data_dir, contents, status_code, detail
+):
+    response = client.post(
+        "/cards/image", data={"title": "제목"}, files=image_files(*contents)
+    )
+
+    assert response.status_code == status_code
+    assert response.json() == {"detail": detail}
+    assert count_cards() == 0
+    assert saved_files(temp_data_dir) == []
+
+
+def test_image_card_category_must_exist(client, temp_data_dir):
+    response = client.post(
+        "/cards/image", data={"category_id": "999"}, files=image_files(PNG)
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "카테고리를 찾을 수 없어요."}
+    assert count_cards() == 0
+    assert saved_files(temp_data_dir) == []
+
+
+def test_files_are_removed_when_saving_fails(client, temp_data_dir, monkeypatch):
+    def fail(*args, **kwargs):
+        raise RuntimeError("DB 저장 실패")
+
+    monkeypatch.setattr(repository, "create_image_card", fail)
+
+    with pytest.raises(RuntimeError):
+        client.post("/cards/image", files=image_files(PNG, JPEG))
+
+    assert saved_files(temp_data_dir) == []
+
+
+def test_token_is_required_for_image_card(client, temp_data_dir):
+    response = TestClient(app).post("/cards/image", files=image_files(PNG))
+
+    assert response.status_code == 401
+    assert saved_files(temp_data_dir) == []

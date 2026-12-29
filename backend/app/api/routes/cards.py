@@ -1,13 +1,22 @@
 from datetime import UTC, date
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
 from app.api.deps import SessionDep
+from app.core.config import get_settings
+from app.core.images import (
+    MAX_IMAGE_BYTES,
+    MAX_IMAGE_COUNT,
+    delete_images,
+    find_extension,
+    save_image,
+)
 from app.core.links import LinkInfo, analyze_link
 from app.models import Card
 from app.repositories import cards as repository
 from app.repositories import categories as category_repository
-from app.schemas import CardCreate, CardPublic, CardUpdate
+from app.schemas import CardCreate, CardPublic, CardUpdate, Trimmed
 
 router = APIRouter(prefix="/cards", tags=["cards"])
 
@@ -51,6 +60,29 @@ def check_scope(data: CardCreate, link: LinkInfo) -> None:
         raise invalid("시작 시간은 끝 시간보다 앞서야 해요.")
 
 
+def read_images(files: list[UploadFile]) -> list[tuple[bytes, str]]:
+    """첨부 파일을 모두 확인한 뒤 (내용, 확장자) 목록으로 반환"""
+    if not files:
+        raise invalid("이미지를 1장 이상 첨부해 주세요.")
+    if len(files) > MAX_IMAGE_COUNT:
+        raise invalid("이미지는 최대 10장까지 첨부할 수 있어요.")
+
+    images = []
+    for file in files:
+        # 제한보다 1바이트만 더 읽으면 넘었는지 알 수 있다
+        data = file.file.read(MAX_IMAGE_BYTES + 1)
+        if len(data) > MAX_IMAGE_BYTES:
+            raise HTTPException(
+                status.HTTP_413_CONTENT_TOO_LARGE,
+                "이미지 한 장은 10MB를 넘을 수 없어요.",
+            )
+        extension = find_extension(data)
+        if extension is None:
+            raise invalid("PNG, JPG(JPEG), GIF, WEBP 이미지만 첨부할 수 있어요.")
+        images.append((data, extension))
+    return images
+
+
 @router.get("", response_model=list[CardPublic])
 def read_cards(db: SessionDep, category_id: int | None = None):
     check_category(db, category_id)
@@ -72,6 +104,39 @@ def create_card(data: CardCreate, db: SessionDep):
 
     title = data.title or default_title(link.source, date.today())
     return repository.create_card(db, data, link, title)
+
+
+@router.post("/image", response_model=CardPublic, status_code=status.HTTP_201_CREATED)
+def create_image_card(
+    db: SessionDep,
+    images: Annotated[list[UploadFile] | None, File()] = None,
+    title: Annotated[Trimmed, Form()] = "",
+    content: Annotated[str, Form()] = "",
+    source: Annotated[Trimmed, Form()] = "",
+    category_id: Annotated[int | None, Form()] = None,
+):
+    files = read_images(images or [])
+    check_category(db, category_id)
+    source = source or "이미지"
+    title = title or default_title(source, date.today())
+
+    data_dir = get_settings().data_dir
+    paths: list[str] = []
+    try:
+        for data, extension in files:
+            paths.append(save_image(data_dir, data, extension))
+        return repository.create_image_card(
+            db,
+            title=title,
+            content=content,
+            source=source,
+            category_id=category_id,
+            paths=paths,
+        )
+    except Exception:
+        # 저장에 실패하면 먼저 만든 파일을 지운다
+        delete_images(data_dir, paths)
+        raise
 
 
 @router.patch("/{card_id}", response_model=CardPublic)

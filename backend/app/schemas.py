@@ -32,7 +32,7 @@ Milliseconds = Annotated[int, Field(ge=0, le=2**31 - 1)]
 
 
 class CardCreate(BaseModel):
-    card_type: Literal["link"]  # 이미지 카드는 아직 받지 않음
+    card_type: Literal["link"]  # 이미지 카드는 POST /cards/image로 만든다
     url: Trimmed
     scope: Literal["clip", "full"]
     start_ms: Milliseconds | None = None
@@ -52,6 +52,13 @@ class CardUpdate(BaseModel):
     category_id: int | None = None  # null이면 '카테고리 없음'
 
 
+class ImagePublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    position: int
+
+
 class CardPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -67,6 +74,7 @@ class CardPublic(BaseModel):
     end_ms: int | None
     category_id: int | None
     created_at: datetime
+    images: list[ImagePublic]  # 링크 카드는 빈 목록
 
     @field_validator("created_at")
     @classmethod
