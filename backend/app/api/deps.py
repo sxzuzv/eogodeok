@@ -2,6 +2,7 @@ import secrets
 from collections.abc import Iterator
 from typing import Annotated
 
+import httpx
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -17,6 +18,15 @@ def get_db() -> Iterator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(get_db)]
+
+
+def get_http_client() -> Iterator[httpx.Client]:
+    # 바깥 사이트에 요청하는 도구. 5초 안에 답이 없으면 포기한다
+    with httpx.Client(timeout=5) as client:
+        yield client
+
+
+HttpClientDep = Annotated[httpx.Client, Depends(get_http_client)]
 
 
 # 요청의 "Authorization: Bearer <토큰>" 헤더를 읽음

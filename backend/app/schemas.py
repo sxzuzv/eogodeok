@@ -81,3 +81,7 @@ class CardPublic(BaseModel):
     def mark_utc(cls, value: datetime) -> datetime:
         # DB의 시간은 UTC인데 표시가 없어서, 응답에 UTC라고 붙여 준다
         return value.replace(tzinfo=UTC)
+
+
+class LinkTitle(BaseModel):
+    title: str | None  # 가져오지 못하면 null
