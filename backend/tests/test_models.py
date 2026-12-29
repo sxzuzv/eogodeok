@@ -1,9 +1,10 @@
 import pytest
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.db import Base, get_engine
-from app.models import Card, Category
+from app.models import Card, CardImage, Category
 
 
 @pytest.fixture
@@ -66,6 +67,38 @@ def test_card_cannot_use_missing_category(db):
 @pytest.mark.parametrize("start_ms, end_ms", [(1000, 1000), (2000, 1000)])
 def test_clip_start_must_be_before_end(db, start_ms, end_ms):
     db.add(make_card(scope="clip", start_ms=start_ms, end_ms=end_ms))
+
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+
+def test_card_images_are_ordered_by_position(db):
+    card = make_card(
+        images=[
+            CardImage(path="images/b.png", position=1),
+            CardImage(path="images/a.png", position=0),
+        ]
+    )
+    db.add(card)
+    db.commit()
+    db.refresh(card)
+
+    assert [image.path for image in card.images] == ["images/a.png", "images/b.png"]
+
+
+def test_deleting_card_deletes_image_records(db):
+    card = make_card(images=[CardImage(path="images/a.png", position=0)])
+    db.add(card)
+    db.commit()
+
+    db.delete(card)
+    db.commit()
+
+    assert db.scalars(select(CardImage)).all() == []
+
+
+def test_image_cannot_use_missing_card(db):
+    db.add(CardImage(card_id=999, path="images/a.png", position=0))
 
     with pytest.raises(IntegrityError):
         db.commit()

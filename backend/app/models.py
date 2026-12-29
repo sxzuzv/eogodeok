@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
 
@@ -40,3 +40,23 @@ class Card(Base):
     )
     # UTC(세계 표준시)로 저장한다
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    # 첨부 이미지. card.images로 순서대로 꺼낸다 (카드를 지우면 함께 삭제)
+    images: Mapped[list["CardImage"]] = relationship(
+        order_by="CardImage.position",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class CardImage(Base):
+    __tablename__ = "card_images"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # 카드를 삭제하면 이미지 기록도 DB가 함께 지운다(CASCADE)
+    card_id: Mapped[int] = mapped_column(
+        ForeignKey("cards.id", ondelete="CASCADE"), index=True
+    )
+    # 앱 데이터 폴더 기준 상대 경로 (예: images/3f2a.png)
+    path: Mapped[str] = mapped_column(String)
+    position: Mapped[int]  # 0부터 시작. 0번이 썸네일
