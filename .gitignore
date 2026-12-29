@@ -267,3 +267,7 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/macos,windows,visualstudiocode,python,react
+
+### eogodeok ###
+# 개발용 앱 데이터(DB 파일, 첨부 이미지)
+backend/data/
