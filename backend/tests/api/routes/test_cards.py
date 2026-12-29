@@ -304,3 +304,36 @@ def test_token_is_required_to_update(client):
 
     assert response.status_code == 401
     assert client.get(f"/cards/{card['id']}").json() == card
+
+
+def test_delete_card(client):
+    category_id = create_category(client, "최애")
+    kept = create_card(client, "남길 카드", category_id)
+    card = create_card(client, "지울 카드", category_id)
+
+    response = client.delete(f"/cards/{card['id']}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert client.get(f"/cards/{card['id']}").status_code == 404
+    assert client.get("/cards").json() == [kept]
+    assert len(client.get("/categories").json()) == 1
+
+
+def test_delete_missing_card(client):
+    card = create_card(client, "제목")
+    client.delete(f"/cards/{card['id']}")
+
+    response = client.delete(f"/cards/{card['id']}")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "카드를 찾을 수 없어요."}
+
+
+def test_token_is_required_to_delete(client):
+    card = create_card(client, "제목")
+
+    response = TestClient(app).delete(f"/cards/{card['id']}")
+
+    assert response.status_code == 401
+    assert client.get("/cards").json() == [card]

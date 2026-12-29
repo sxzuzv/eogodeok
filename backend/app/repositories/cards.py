@@ -52,3 +52,8 @@ def update_card(db: Session, card: Card, data: CardUpdate) -> Card:
     db.commit()
     db.refresh(card)
     return card
+
+
+def delete_card(db: Session, card: Card) -> None:
+    db.delete(card)
+    db.commit()

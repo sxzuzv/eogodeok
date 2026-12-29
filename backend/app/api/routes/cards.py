@@ -84,3 +84,9 @@ def update_card(card_id: int, data: CardUpdate, db: SessionDep):
         saved_on = card.created_at.replace(tzinfo=UTC).astimezone().date()
         data.title = default_title(card.source, saved_on)
     return repository.update_card(db, card, data)
+
+
+@router.delete("/{card_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_card(card_id: int, db: SessionDep):
+    card = get_card_or_404(db, card_id)
+    repository.delete_card(db, card)
