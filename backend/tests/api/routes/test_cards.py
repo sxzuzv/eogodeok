@@ -212,3 +212,95 @@ def test_missing_card(client):
 @pytest.mark.parametrize("path", ["/cards", "/cards/1"])
 def test_token_is_required_to_read(client, path):
     assert TestClient(app).get(path).status_code == 401
+
+
+def test_update_card(client):
+    category_id = create_category(client, "최애")
+    card = create_card(client, "제목")
+    changes = {"title": "  새 제목  ", "content": "새 내용", "category_id": category_id}
+
+    response = client.patch(f"/cards/{card['id']}", json=changes)
+
+    assert response.status_code == 200
+    assert response.json() == card | changes | {"title": "새 제목"}
+    assert client.get(f"/cards/{card['id']}").json() == response.json()
+
+
+@pytest.mark.parametrize(
+    "changes", [{}, {"title": "새 제목"}, {"content": ""}, {"category_id": None}]
+)
+def test_update_keeps_other_fields(client, changes):
+    body = FULL | {
+        "title": "제목",
+        "content": "내용",
+        "category_id": create_category(client, "최애"),
+    }
+    card = client.post("/cards", json=body).json()
+
+    response = client.patch(f"/cards/{card['id']}", json=changes)
+
+    assert response.status_code == 200
+    assert response.json() == card | changes
+
+
+def test_empty_title_uses_saved_date(client):
+    with Session(get_engine()) as db:
+        card = Card(card_type="link", scope="full", title="제목", source="X",
+                    created_at=datetime(2025, 1, 1, 12))
+        db.add(card)
+        db.commit()
+        card_id = card.id
+
+    response = client.patch(f"/cards/{card_id}", json={"title": "   "})
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "X · 2025-01-01"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"url": YOUTUBE},
+        {"scope": "clip"},
+        {"start_ms": 0},
+        {"title": "새 제목", "source": "YouTube"},
+        {"title": None},
+        {"content": None},
+        {"category_id": "abc"},
+    ],
+)
+def test_invalid_update_changes_nothing(client, changes):
+    card = create_card(client, "제목")
+
+    response = client.patch(f"/cards/{card['id']}", json=changes)
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "입력값이 올바르지 않아요."}
+    assert client.get(f"/cards/{card['id']}").json() == card
+
+
+def test_update_to_missing_category(client):
+    card = create_card(client, "제목")
+    changes = {"title": "새 제목", "category_id": 999}
+
+    response = client.patch(f"/cards/{card['id']}", json=changes)
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "카테고리를 찾을 수 없어요."}
+    assert client.get(f"/cards/{card['id']}").json() == card
+
+
+def test_update_missing_card(client):
+    response = client.patch("/cards/999", json={"title": "새 제목"})
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "카드를 찾을 수 없어요."}
+
+
+def test_token_is_required_to_update(client):
+    card = create_card(client, "제목")
+
+    response = TestClient(app).patch(f"/cards/{card['id']}", json={"title": "새 제목"})
+
+    assert response.status_code == 401
+    assert client.get(f"/cards/{card['id']}").json() == card

@@ -42,6 +42,16 @@ class CardCreate(BaseModel):
     category_id: int | None = None
 
 
+class CardUpdate(BaseModel):
+    # 고칠 수 없는 항목(url, scope 등)을 보내면 거절
+    model_config = ConfigDict(extra="forbid")
+
+    # 모두 선택 항목. 보내지 않은 항목은 그대로 둔다
+    title: Trimmed = ""
+    content: str = ""
+    category_id: int | None = None  # null이면 '카테고리 없음'
+
+
 class CardPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

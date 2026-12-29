@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date
 
 from fastapi import APIRouter, HTTPException, status
 
@@ -7,13 +7,18 @@ from app.core.links import LinkInfo, analyze_link
 from app.models import Card
 from app.repositories import cards as repository
 from app.repositories import categories as category_repository
-from app.schemas import CardCreate, CardPublic
+from app.schemas import CardCreate, CardPublic, CardUpdate
 
 router = APIRouter(prefix="/cards", tags=["cards"])
 
 
 def invalid(detail: str) -> HTTPException:
     return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail)
+
+
+def default_title(source: str, saved_on: date) -> str:
+    """제목이 비어 있을 때 쓰는 '출처 · 저장 날짜'"""
+    return f"{source} · {saved_on.isoformat()}"
 
 
 def check_category(db: SessionDep, category_id: int | None) -> None:
@@ -65,6 +70,17 @@ def create_card(data: CardCreate, db: SessionDep):
     check_scope(data, link)
     check_category(db, data.category_id)
 
-    # 제목이 비어 있으면 '출처 · 저장 날짜'
-    title = data.title or f"{link.source} · {date.today().isoformat()}"
+    title = data.title or default_title(link.source, date.today())
     return repository.create_card(db, data, link, title)
+
+
+@router.patch("/{card_id}", response_model=CardPublic)
+def update_card(card_id: int, data: CardUpdate, db: SessionDep):
+    card = get_card_or_404(db, card_id)
+    check_category(db, data.category_id)
+
+    # 제목을 비우면 카드를 담은 날짜로 채움 (DB의 UTC 시간을 PC 시간으로 바꿔서)
+    if "title" in data.model_fields_set and not data.title:
+        saved_on = card.created_at.replace(tzinfo=UTC).astimezone().date()
+        data.title = default_title(card.source, saved_on)
+    return repository.update_card(db, card, data)

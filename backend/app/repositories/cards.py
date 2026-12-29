@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.links import LinkInfo
 from app.models import Card, Category
-from app.schemas import CardCreate
+from app.schemas import CardCreate, CardUpdate
 
 
 def create_card(db: Session, data: CardCreate, link: LinkInfo, title: str) -> Card:
@@ -43,3 +43,12 @@ def list_cards(db: Session, category_id: int | None = None) -> Sequence[Card]:
         query = query.where(Card.category_id.in_(select(tree.c.id)))
 
     return db.scalars(query).all()
+
+
+def update_card(db: Session, card: Card, data: CardUpdate) -> Card:
+    # exclude_unset: 화면이 실제로 보낸 항목만 꺼낸다
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(card, field, value)
+    db.commit()
+    db.refresh(card)
+    return card
